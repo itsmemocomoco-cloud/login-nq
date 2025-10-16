@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>It's Not Chess, It's N-Queens</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+        height: 100vh;
+        background: url('photo-1517433456452-f9633a875f6f.avif') no-repeat center center fixed;
+        background-size: cover;
+        color: #fff;
+        overflow: hidden;
+    }
+
+    /* ===== LOGIN OVERLAY ===== */
+    #loginOverlay {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        backdrop-filter: blur(10px);
+    }
+
+    #loginBox {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 30px 40px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 0 15px rgba(255,255,255,0.2);
+        width: 300px;
+    }
+
+    #loginBox h2 {
+        margin-bottom: 20px;
+        color: #ffd700;
+        text-shadow: 1px 1px 3px black;
+    }
+
+    #loginBox input {
+        display: block;
+        width: 100%;
+        margin: 10px 0;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        text-align: center;
+        outline: none;
+    }
+
+    #loginBox button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        background-color: #ffd700;
+        color: #000;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+        width: 107%;
+    }
+
+    #loginBox button:hover {
+        background-color: #ffeb3b;
+    }
+
+    #errorMsg {
+        color: #ff8080;
+        font-size: 14px;
+        margin-top: 5px;
+        height: 18px;
+    }
+
+    /* ====== TABS & GAME STYLES (rest unchanged) ===== */
+    .tabs {
+        display: flex;
+        justify-content: center;
+        margin-top: 10px;
+    }
+
+    .tab {
+        padding: 10px 20px;
+        cursor: pointer;
+        background: rgba(0,0,0,0.6);
+        border-radius: 8px 8px 0 0;
+        margin: 0 5px;
+        font-weight: bold;
+    }
+
+    .tab.active {
+        background: rgba(255,255,255,0.3);
+    }
+
+    #footer {
+        position: fixed;
+        bottom: 10px;
+        width: 100%;
+        text-align: center;
+        color: #fff;
+        font-size: 14px;
+        text-shadow: 1px 1px 3px black;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    #container {
+        backdrop-filter: blur(10px);
+        background: rgba(255, 255, 255, 0.2);
+        padding: 20px 30px;
+        border-radius: 15px;
+        text-align: center;
+        display: inline-block;
+        max-width: 90vw;
+        min-width: 300px;
+        margin: 20px auto;
+    }
+
+    h1 { text-shadow: 1px 1px 5px black; }
+
+    #header {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        text-shadow: 1px 1px 5px black;
+    }
+
+    #timer { font-weight: bold; }
+
+    #helpBtn, #startBtn, #resetBtn, #stopBtn {
+        padding: 5px 10px;
+        cursor: pointer;
+        font-weight: bold;
+        margin-left: 5px;
+        border: none;
+        border-radius: 5px;
+        background-color: rgba(0,0,0,0.6);
+        color: #fff;
+    }
+
+    #board {
+        display: grid;
+        margin-top: 20px;
+        border: 2px solid black;
+        justify-content: center;
+        grid-auto-rows: 50px;
+        grid-auto-columns: 50px;
+    }
+
+    .cell {
+        width: 50px;
+        height: 50px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 30px;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .white { background-color: rgba(255,255,255,0.8); }
+    .black { background-color: rgba(0,0,0,0.6); color: #fff; }
+
+    #info, #controls { margin-top: 10px; text-shadow: 1px 1px 5px black; }
+    label { margin-right: 5px; }
+    select { padding: 3px 5px; border-radius: 5px; border: none; }
+
+    #tournamentSection {
+        display: flex;
+        height: 80vh;
+        padding: 10px;
+    }
+
+    #left {
+        flex: 3;
+        backdrop-filter: blur(10px);
+        background: rgba(255, 255, 255, 0.2);
+        padding: 20px;
+        border-radius: 15px;
+        margin: 10px;
+        text-align: center;
+    }
+
+    #right {
+        flex: 1;
+        backdrop-filter: blur(10px);
+        background: rgba(0,0,0,0.5);
+        margin: 10px;
+        border-radius: 15px;
+        padding: 20px;
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    #leaderboard table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    #leaderboard th, #leaderboard td {
+        border: 1px solid #fff;
+        padding: 5px 8px;
+        color: #fff;
+    }
+
+    #leaderboard th {
+        background-color: rgba(255,255,255,0.2);
+    }
+
+    #leaderboard tr:nth-child(even) td {
+        background-color: rgba(255,255,255,0.1);
+    }
+
+    #board2 {
+        display: grid;
+        justify-content: center;
+        margin: 20px auto;
+        border: 2px solid white;
+        grid-auto-rows: 50px;
+        grid-auto-columns: 50px;
+        grid-template-columns: repeat(auto-fit, 50px);
+        grid-template-rows: repeat(auto-fit, 50px);
+    }
+
+    #board2 .cell {
+        width: 50px; height: 50px;
+        display: flex; justify-content: center; align-items: center;
+        font-size: 30px; cursor: pointer;
+    }
+
+    #single, #tournament {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 80vh;
+    }
+
+    .facts-section {
+        flex: 1;
+        background: rgba(0, 0, 0, 0.6);
+        border-radius: 10px;
+        padding: 20px;
+        text-align: left;
+        line-height: 1.6;
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        overflow-y: auto;
+    }
+
+    .facts-section h3 {
+        text-align: center;
+        margin-bottom: 10px;
+        color: #ffd700;
+    }
+
+    .facts-section ul {
+        list-style-type: "♛ ";
+        padding-left: 20px;
+    }
+
+    .facts-section li { margin-bottom: 8px; }
+
+    .single-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        width: 90vw;
+        margin: 20px auto;
+    }
+
+    .game-section {
+        flex: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+</style>
+</head>
+<body>
+
+
+<!-- ========== LOGIN SCREEN ========== -->
+<div id="loginOverlay">
+    <div id="loginBox">
+        <h2>Access Required !!!</h2>
+        <input type="text" id="loginUser" placeholder="Username" autocomplete="off">
+        <input type="password" id="loginPass" placeholder="Password">
+        <div id="errorMsg"></div>
+        <button onclick="login()">Get Started</button>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <div class="tab active" id="tab1" onclick="switchTab(1)">🎮 Single Game</div>
+    <div class="tab" id="tab2" onclick="switchTab(2)">🏆 Tournament</div>
+    <div style="position: fixed; top: 10px; right: 10px; z-index: 999;">
+        <button id="logoutBtn" onclick="logout()" style="display:none;padding:8px 15px;border:none;border-radius:8px;background:rgba(0,0,0,0.7);color:#fff;font-weight:bold;cursor:pointer;">Logout</button>
+    </div>
+</div>
+
+<!-- ========== SINGLE GAME SECTION ========== -->
+<div id="section1" class="section active">
+    <div class="single-container">
+        <div class="game-section">
+            <h1>It's Not Chess, It's N-Queens</h1>
+            <div id="header">
+                <div id="timer">Time: 0s</div>
+                <button id="helpBtn" onclick="showHelp()">Help</button>
+            </div>
+
+            <div id="controls">
+                <label>Select number of queens: </label>
+                <select id="nSelect">
+                    <option value="4" selected>4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                    <option value="11">11</option>
+                    <option value="12">12</option>
+                    <option value="13">13</option>
+                    <option value="14">14</option>
+                    <option value="15">15</option>
+                    <option value="16">16</option>
+                </select><br><br>
+                <button id="startBtn" onclick="startGame()">Start Game</button>
+                <button id="resetBtn" onclick="resetGame()">Reset</button>
+                <button id="stopBtn" onclick="stopTimer()">Stop Timer</button>
+            </div>
+            <div id="board"></div>
+            <div id="info"></div>
+        </div>
+
+        <div class="facts-section">
+            <h3>♛ N-Queens Facts</h3>
+            <ul>
+                <li>The N-Queens puzzle is over 150 years old — first proposed in 1848.</li>
+                <li>It asks for a way to place N queens on an N×N chessboard so no two threaten each other.</li>
+                <li>For N = 1, there’s only one solution. For N = 2 or 3, no solution exists.</li>
+                <li>When N ≥ 4, at least one valid arrangement always exists.</li>
+                <li>The 8-Queens version has 92 distinct solutions (12 unique under rotation/reflection).</li>
+                <li>It’s a classic example of backtracking and constraint satisfaction.</li>
+                <li>Modern solvers use algorithms like backtracking, genetic search, or even quantum computing!</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- ========== TOURNAMENT SECTION ========== -->
+<div id="section2" class="section">
+    <div id="tournamentSection">
+        <div id="left">
+            <h2>N-Queens Tournament</h2>
+            <div id="levelInfo">Level: 0</div>
+            <div id="timer2">Time: 0s</div>
+            <div id="info2"></div>
+            <div id="stoppedInfo"></div>
+            <div id="board2"></div>
+            <button onclick="startTournament()">▶ Start Game</button>
+            <button onclick="resetTournament()">🔄 Reset Tournament</button>
+        </div>
+        <div id="right">
+            <div>
+                <div style="text-align: center; margin-bottom: 10px;">
+                    <h2>Register</h2>
+                    <input type="text" id="regNo" placeholder="Register No:" style="width: 170px; padding: 5px;"><br>
+                    <input type="text" id="playerName" placeholder="Name:" style="width: 170px; padding: 5px;"><br>
+                    <button onclick="registerPlayer()" style="width: 179px; padding: 5px;">Enroll</button>
+                </div>
+                <h2 style="text-align: center;">👑Leaderboard👑</h2>
+                <br><div id="leaderboard"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="footer">©️Developed by Mr. YADUMOCO©️</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-analytics.js";
+import { getFirestore, doc, setDoc, getDoc, collection, getDocs, addDoc, query, orderBy, limit } 
+    from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+
+// ===== FIREBASE CONFIG =====
+const firebaseConfig = {
+    apiKey: "AIzaSyDAHZt-vFdga_D6k84a3MItGM5D57acgTg",
+    authDomain: "n-queens-game-login.firebaseapp.com",
+    projectId: "n-queens-game-login",
+    storageBucket: "n-queens-game-login.firebasestorage.app",
+    messagingSenderId: "325653117123",
+    appId: "1:325653117123:web:83690e932149e66c948a76",
+    measurementId: "G-V791QJ9M59"
+};
+
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+const db = getFirestore(app);
+
+window.firebaseDB = db;
+
+// ===== LOGIN SESSION =====
+async function saveLogin(user) {
+    await setDoc(doc(db, "session", "currentUser"), { loggedIn: true, username: user });
+}
+
+async function clearLogin() {
+    await setDoc(doc(db, "session", "currentUser"), { loggedIn: false });
+}
+
+async function checkLogin() {
+    const docSnap = await getDoc(doc(db, "session", "currentUser"));
+    return docSnap.exists() && docSnap.data().loggedIn === true;
+}
+
+// ===== GAME VARIABLES =====
+let board = [];
+let N = 4;
+let timerInterval, seconds = 0;
+let queensPlaced = 0;
+
+// ===== HELPER FUNCTIONS =====
+function switchTab(tabNo) {
+    document.getElementById("tab1").classList.remove("active");
+    document.getElementById("tab2").classList.remove("active");
+    document.getElementById("section1").classList.remove("active");
+    document.getElementById("section2").classList.remove("active");
+
+    if (tabNo === 1) {
+        document.getElementById("tab1").classList.add("active");
+        document.getElementById("section1").classList.add("active");
+    } else {
+        document.getElementById("tab2").classList.add("active");
+        document.getElementById("section2").classList.add("active");
+    }
+}
+
+// ===== TIMER =====
+function startTimer(displayId) {
+    clearInterval(timerInterval);
+    seconds = 0;
+    timerInterval = setInterval(() => {
+        document.getElementById(displayId).innerText = `Time: ${seconds}s`;
+        seconds++;
+    }, 1000);
+}
+
+function stopTimer() { clearInterval(timerInterval); }
+
+// ===== SINGLE GAME =====
+function startGame() {
+    N = parseInt(document.getElementById("nSelect").value);
+    queensPlaced = 0;
+    board = Array.from({ length: N }, () => Array(N).fill(0));
+    createBoard();
+    startTimer("timer");
+}
+
+function resetGame() {
+    stopTimer();
+    document.getElementById("info").innerText = "";
+    startGame();
+}
+
+function createBoard() {
+    const boardDiv = document.getElementById("board");
+    boardDiv.style.gridTemplateColumns = `repeat(${N}, 50px)`;
+    boardDiv.innerHTML = "";
+    for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+            const cell = document.createElement("div");
+            cell.classList.add("cell");
+            cell.classList.add((i + j) % 2 === 0 ? "white" : "black");
+            cell.dataset.row = i;
+            cell.dataset.col = j;
+            cell.addEventListener("click", placeQueen);
+            boardDiv.appendChild(cell);
+        }
+    }
+}
+
+function placeQueen(e) {
+    const row = parseInt(e.target.dataset.row);
+    const col = parseInt(e.target.dataset.col);
+    if (board[row][col] === 1) return;
+
+    if (isSafe(row, col)) {
+        board[row][col] = 1;
+        e.target.innerText = "♛";
+        queensPlaced++;
+        if (queensPlaced === N) {
+            document.getElementById("info").innerText = "🎉 Puzzle Solved!";
+            stopTimer();
+        }
+    } else {
+        document.getElementById("info").innerText = "❌ Not Safe!";
+    }
+}
+
+function isSafe(r, c) {
+    // check row and column
+    for (let i = 0; i < N; i++) {
+        if (board[r][i] === 1 || board[i][c] === 1) return false;
+    }
+    // check diagonals
+    for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+            if (board[i][j] === 1 && Math.abs(i - r) === Math.abs(j - c)) return false;
+        }
+    }
+    return true;
+}
+
+// ===== TOURNAMENT LOGIC =====
+let tournamentBoard = [];
+let level = 4;
+let tournamentTimer = 0;
+let tournamentInterval;
+
+function startTournament() {
+    tournamentBoard = Array.from({ length: level }, () => Array(level).fill(0));
+    createTournamentBoard();
+    tournamentTimer = 0;
+    tournamentInterval = setInterval(() => {
+        tournamentTimer++;
+        document.getElementById("timer2").innerText = `Time: ${tournamentTimer}s`;
+    }, 1000);
+}
+
+function resetTournament() {
+    clearInterval(tournamentInterval);
+    document.getElementById("board2").innerHTML = "";
+    tournamentTimer = 0;
+    level = 4;
+    document.getElementById("levelInfo").innerText = `Level: ${level}`;
+    document.getElementById("timer2").innerText = "Time: 0s";
+}
+
+function createTournamentBoard() {
+    const boardDiv = document.getElementById("board2");
+    boardDiv.style.gridTemplateColumns = `repeat(${level}, 50px)`;
+    boardDiv.innerHTML = "";
+    for (let i = 0; i < level; i++) {
+        for (let j = 0; j < level; j++) {
+            const cell = document.createElement("div");
+            cell.classList.add("cell");
+            cell.classList.add((i + j) % 2 === 0 ? "white" : "black");
+            cell.dataset.row = i;
+            cell.dataset.col = j;
+            cell.addEventListener("click", placeTournamentQueen);
+            boardDiv.appendChild(cell);
+        }
+    }
+}
+
+let tournamentQueens = 0;
+
+function placeTournamentQueen(e) {
+    const r = parseInt(e.target.dataset.row);
+    const c = parseInt(e.target.dataset.col);
+    if (tournamentBoard[r][c] === 1) return;
+
+    if (isSafeTournament(r, c)) {
+        tournamentBoard[r][c] = 1;
+        e.target.innerText = "♛";
+        tournamentQueens++;
+        if (tournamentQueens === level) {
+            document.getElementById("info2").innerText = "Level Completed!";
+            saveLeaderboard(level, tournamentTimer);
+            clearInterval(tournamentInterval);
+            level++;
+            tournamentQueens = 0;
+            document.getElementById("levelInfo").innerText = `Level: ${level}`;
+        }
+    } else {
+        document.getElementById("info2").innerText = "❌ Not Safe!";
+    }
+}
+
+function isSafeTournament(r, c) {
+    for (let i = 0; i < level; i++) {
+        if (tournamentBoard[r][i] === 1 || tournamentBoard[i][c] === 1) return false;
+    }
+    for (let i = 0; i < level; i++) {
+        for (let j = 0; j < level; j++) {
+            if (tournamentBoard[i][j] === 1 && Math.abs(i - r) === Math.abs(j - c)) return false;
+        }
+    }
+    return true;
+}
+
+// ===== FIRESTORE LEADERBOARD =====
+async function saveLeaderboard(level, time) {
+    const name = document.getElementById("playerName").value.trim() || "Anonymous";
+    const reg = document.getElementById("regNo").value.trim() || "0000";
+    try {
+        await addDoc(collection(db, "leaderboard"), {
+            name,
+            reg,
+            level,
+            time,
+            timestamp: Date.now()
+        });
+        updateLeaderboard();
+    } catch (e) {
+        console.error("Error saving leaderboard:", e);
+    }
+}
+
+async function updateLeaderboard() {
+    const q = query(collection(db, "leaderboard"), orderBy("level", "desc"), orderBy("time", "asc"), limit(10));
+    const snapshot = await getDocs(q);
+    let html = `<table><tr><th>Rank</th><th>Name</th><th>Reg No</th><th>Level</th><th>Time(s)</th></tr>`;
+    let rank = 1;
+    snapshot.forEach(doc => {
+        const data = doc.data();
+        html += `<tr><td>${rank}</td><td>${data.name}</td><td>${data.reg}</td><td>${data.level}</td><td>${data.time}</td></tr>`;
+        rank++;
+    });
+    html += "</table>";
+    document.getElementById("leaderboard").innerHTML = html;
+}
+
+// ===== PLAYER REGISTER =====
+function registerPlayer() {
+    const name = document.getElementById("playerName").value.trim();
+    const reg = document.getElementById("regNo").value.trim();
+    if (!name || !reg) { alert("Enter Name and Reg No"); return; }
+    updateLeaderboard();
+}
+
+// ===== HELP FUNCTION =====
+function showHelp() {
+    alert("Place the queens such that no two queens threaten each other (same row, column, or diagonal).");
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+    const loggedIn = await checkLogin();
+    if (!loggedIn) {
+        document.getElementById("loginOverlay").style.display = "flex";
+    } else {
+        document.getElementById("loginOverlay").style.display = "none";
+        document.getElementById("logoutBtn").style.display = "block";
+    }
+});
+</script>
+
+</body>
+</html>
+
+<!-- without changing any other things, instead of using a array for storing data use a database and help me to host it in render as website -->
+
